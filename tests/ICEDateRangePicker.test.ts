@@ -48,6 +48,8 @@ function setup(props: any = {}) {
     width: 260,
     height: 32,
     today: '2026-09-14',
+    // 快捷项按「今天」解析：固定时间源，否则「上月」随真实日期漂移（2026-12 跑就变 11 月）
+    now: () => new Date(2026, 8, 14),
     onChange: (value: [string, string]) => changes.push(value),
     ...props,
   });
