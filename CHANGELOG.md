@@ -7,6 +7,14 @@
 
 > 下一个版本发布前，改动在这里累积。
 
+## [1.22.5] - 2026-12-20
+
+### 变更（打包）
+
+- **补齐消费方 tree-shaking 所需的包声明**：`package.json` 增加 `"sideEffects": false` 与 `"exports"`（`.` 的 `import` → `dist/index.mjs`、`require` → `dist/index.cjs`，`./package.json` 透出）。
+  此前没有 `exports`，webpack 按 `browser` 字段命中 `dist/index.umd.js`（单文件 UMD 无法摇树），消费方会把整库 84 个组件一起打进首屏 chunk（实测 `ice-agent-console` / `ice-game` / `ice-smart-water` 的产物里都留着未使用的 `ICEKanban` / `ICEVirtualList`）。
+  已核实 `src/**` 模块顶层只有声明（无注册 / 单例初始化等副作用），声明 `sideEffects: false` 安全。运行时行为与产物不变。
+
 ## [1.22.0] - 2026-09-19
 
 ### 变更
