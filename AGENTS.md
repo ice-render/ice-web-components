@@ -20,6 +20,20 @@
 - `npm run verify:full`：verify + `test:e2e`（13 个：9 个合成示例页逐页断言无 console/pageerror、2 个热切换、1 个主题覆盖）
   + `qa:all`（8 套真机 QA）+ `qa:perf`
 
+## 性能纪律（2026-12-20 定：gallery 66.6ms → 16.7ms）
+
+- **ICELabel 的自动宽/高与父布局不能互相拉锯**：`ICELabel` 未显式传 `width` 时 `__autoBoxWidth=true`，
+  每次 `doRender` 会 `__syncTextSize()` 把宽同步回文字实测宽并 `requestLayout()`。父容器（如
+  `ICEFormItemLayout`）若又把标签宽写成栏宽，两者每帧互相覆盖 → 每帧 `requestLayout()`，祖先容器
+  在渲染后被再次标脏（`requestLayout` 只置组件 `dirty`、不再置 `ice.dirty`）→ 留下**永久脏容器**，
+  任何动画帧（skeleton / spin）都因大盒撞面积门回退全量。**由父布局定宽的 `ICELabel` 必须显式传 `width`**
+  （`ICEFormItem` 的 `labelNode` / `errorNode` 已按此改）；新增类似布局时照此自查。
+- **高频写文字不做同值 `setState`**：倒计时 / 实时读数先比较文案再写（`ICEStatistic.__syncCountdownText`）；
+  依赖 `ice-render ≥ 4.3.2` 的 `ICEText.setText` 同值不置脏兜底。
+- **`qa:perf` 的 gallery 预算已收回 20ms**（实测 16.7ms）。若它又涨回 50ms+，按顺序查：
+  ① 是否有永久脏容器（停掉动画后 `renderer.getOrderedQueues().components.filter(c=>c.dirty)` 应只剩 0）
+  ② 是否逐帧 no-op `setState`/`setText` ③ 引擎 dirty-rect 是否对带阴影大容器/文本又退回全量。
+
 ## 取色铁律（2026-09-17 确立）
 
 **组件样式槽里放主题引用，不要在构造期把 token 抄成字面量。**

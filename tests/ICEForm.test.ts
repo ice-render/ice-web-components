@@ -36,6 +36,24 @@ function makeForm() {
 }
 
 describe('ICEFormItem', () => {
+  it('标签 / 错误文案的宽度由布局决定（显式传 width，不触发 ICELabel 自动宽拉锯）', () => {
+    const { nameItem } = makeForm();
+    const label: any = nameItem.getLabelNode();
+    const error: any = nameItem.getErrorNode();
+    // vertical（默认）：标签宽 = 控件宽（200），错误文案宽 = 控件宽（200）
+    expect(label.__autoBoxWidth).toBe(false);
+    expect(error.__autoBoxWidth).toBe(false);
+    expect(label.state.width).toBe(200);
+    expect(error.state.width).toBe(200);
+
+    // horizontal：标签宽 = labelWidth - 8（80 - 8 = 72）
+    const field = new ICETextField({ left: 0, top: 0, width: 200, height: 32 });
+    const item = new ICEFormItem({ name: 'x', label: '长标签', control: field, layout: 'horizontal', labelWidth: 80 });
+    const hLabel: any = item.getLabelNode();
+    expect(hLabel.__autoBoxWidth).toBe(false);
+    expect(hLabel.state.width).toBe(72);
+  });
+
   it('控件满足取值约定，默认无错误、错误文案隐藏', () => {
     const { nameField, nameItem } = makeForm();
     expect(typeof nameField.getFormValue).toBe('function');

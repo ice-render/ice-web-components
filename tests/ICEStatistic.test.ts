@@ -77,6 +77,20 @@ describe('ICEStatistic', () => {
     expect(stat.isRunning()).toBe(false);
   });
 
+  it('倒计时显示秒级变化才写文本：剩余毫秒变化但文案不变时不再 setText（2026-12-20）', () => {
+    const stat = new ICEStatistic({ title: '距结束', countdown: 3661000, autoStart: false, width: 220 });
+    const spy = jest.spyOn((stat as any).valueNode, 'setText');
+    (stat as any).__syncCountdownText();
+    expect(spy).not.toHaveBeenCalled();
+    // 3661001ms 仍显示 01:01:01（floor 到秒）→ 文案未变，不写
+    stat.setCountdown(3661001);
+    expect(spy).not.toHaveBeenCalled();
+    // 3659000ms → 01:00:59，文案变了才写
+    stat.setCountdown(3659000);
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(stat.getValueText()).toBe('01:00:59');
+  });
+
   it('倒计时可以 start / stop，倒计时模式下 setValue 不影响文案来源', () => {
     const stat = new ICEStatistic({ title: '距结束', countdown: 3000, autoStart: false, width: 220 });
     expect(stat.isRunning()).toBe(false);

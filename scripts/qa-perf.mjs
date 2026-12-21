@@ -15,8 +15,10 @@
  *   npm run qa:perf -- --json  # 只打印原始数据（调预算时用）
  *
  * 预算怎么来的：先把基线量出来（2026-09-14），再乘 1.4 留出正常波动的余量。
- * gallery 的帧耗时基线明显偏高（50ms），**按现状钉住**并在下面标了 TODO —— 它是已知待优化项，
- * 不是「达标」。门禁的作用是「不许更差」，不是假装一切都好。
+ * gallery 的 50~66ms 已知偏慢已**在 2026-12-20 修复**（66.6 → 16.7ms）：根因是
+ * ① ICELabel autoWidth 与 ICEFormItem 布局拉锯把 panel/form 永久标脏（任何动画帧都撞面积门回退全量）
+ * ② 倒计时每帧写入相同文本仍 setState ③ 引擎 dirty-rect 把「干净带阴影大容器」与「脏文本」一律回退。
+ * 预算已收回 20ms；门禁的作用是「不许更差」。
  */
 import { createRequire } from 'node:module';
 import http from 'node:http';
@@ -54,14 +56,12 @@ const ROOT = process.cwd();
 const PAGES = {
   admin: { nodes: 600, idlePaints: 2, medianFrameMs: 20 },
   /*
-   * TODO 已知偏慢：这个页面的帧耗时基线会随机器状态漂（同一份代码量到过 50ms 与 66.6ms）。
-   * 2026-09-14 复核：把本批改动 `git stash` 掉、只跑上一版的 dist，gallery 仍然量到 66.7ms ——
-   * 所以这是**环境基线漂移**，不是本批引入的回归。
-   * 预算按「当前实测上限 + 余量」钉住（66.6 × 1.3 ≈ 87 → 取 90），
-   * 真正的解法仍是引擎侧那条「视口外脏组件不该触发整页重绘」（在对方手里）；
-   * 修完把这里收回到 20ms，别长期停留在这个数字上。
+   * gallery：2026-12-20 修复后帧中位 66.6ms → 16.7ms（连续两轮复测），预算从 90 收回 20ms。
+   * 修复点：ICELabel/ICEFormItem 宽度拉锯 + 倒计时同值写入不置脏（web-components），
+   * 引擎 dirty-rect 放行「文本 pad 罩住的脏文本」与「干净带阴影大容器的内部脏区」。
+   * 如果它又涨回 50ms+，先查是不是又有永久的容器脏 / 同值 setState / 跨标签页隐藏？
    */
-  gallery: { nodes: 2400, idlePaints: 2, medianFrameMs: 90 },
+  gallery: { nodes: 2400, idlePaints: 2, medianFrameMs: 20 },
   workbench: { nodes: 450, idlePaints: 2, medianFrameMs: 20 },
   'windows-xp': { nodes: 700, idlePaints: 2, medianFrameMs: 20 },
   arcade: { nodes: 190, idlePaints: 6, medianFrameMs: 20, ready: () => !!(window.__arcade && window.__arcade.model) },

@@ -7,6 +7,25 @@
 
 > 下一个版本发布前，改动在这里累积。
 
+## [1.22.6] - 2026-12-21
+
+### 性能 / 修复：gallery 页 66.6ms/帧 → 16.7ms（qa:perf 预算 90ms 收回 20ms）
+
+根因是「页面被永久标脏 + 引擎 dirty-rect 对带阴影大容器/脏文本一律回退全量」的叠加：
+
+- **`ICEFormItem` 标签 / 错误文案显式给宽**：`ICELabel` 的 `__autoBoxWidth` 在未传 `width` 时为 true，
+  每帧渲染前 `__syncTextSize()` 把宽同步回文字实测宽；而 `ICEFormItemLayout` 又把两者的宽拉成栏宽
+  （vertical = 控件宽、horizontal = `labelWidth - 8`）→ 两者每帧互相拉锯、每帧 `requestLayout()`，
+  祖先 `panel` / `form` / `crossForm` 在渲染后再次被标脏（`requestLayout` 只置组件 dirty，不再置
+  `ice.dirty`）→ 留下**永久脏容器**，只要 skeleton / spin 等任一动画触发渲染，大盒脏区就撞面积门回退全量。
+- **`ICEStatistic` 倒计时同值不写**：`__syncCountdownText()` 按毫秒每帧推进但显示只到秒；文案没变时
+  不再调 `setText()`（并配合引擎 4.3.2 的 `ICEText.setText` 同值不置脏），消除每帧无意义标脏。
+- 引擎侧配套（需要 `ice-render ≥ 4.3.2`）：文本 pad 罩住字形墨迹后常规脏文本可走局部重绘；带阴影的
+  干净大容器允许「不透明内核」里的局部脏区（不再让全页 panel 永久挡门）。详见引擎 CHANGELOG 4.3.2。
+- `scripts/qa-perf.mjs`：gallery 帧中位预算 **90ms → 20ms**（实测 16.7ms），删掉「已知偏慢待优化」注释。
+- 回归：新增 `tests/ICEStatistic.test.ts` 同值不写用例、`tests/ICEForm.test.ts` 标签显式宽用例；
+  `npm run verify`、`qa:perf`（9 页全在预算内）、`qa:all`（8/8）通过。
+
 ## [1.22.5] - 2026-12-20
 
 ### 变更（打包）

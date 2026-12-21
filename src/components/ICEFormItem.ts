@@ -130,9 +130,16 @@ export class ICEFormItem extends ICEWidget {
     this.errorHeight = errorHeight;
     this.itemGap = gap;
 
+    // ⚠️ 显式给宽：本项的自持布局会把标签 / 错误文案的宽度拉成栏宽（vertical = controlWidth，
+    // horizontal = labelWidth - 8）。若这里不传 width，`ICELabel` 的 `__autoBoxWidth` 为 true，
+    // 它每帧渲染前又把宽同步回文字实测宽 → 与布局互相「拉锯」：每帧都 `requestLayout()`，
+    // 祖先容器（panel / form）被标脏但不再置 `ice.dirty` → 留下永久脏容器，任何动画帧都因为
+    // 大盒子撞面积门而回退全量（gallery 页 60fps 全量重绘、66ms/帧的根因，2026-12-20 查实）。
+    const labelBoxWidth = itemLayout === 'horizontal' ? Math.max(0, labelWidth - 8) : Math.max(0, controlWidth);
     this.labelNode = new ICELabel({
       left: 0,
       top: 0,
+      width: labelBoxWidth,
       height: labelHeight,
       verticalAlign: 'middle',
       text: this.labelText,
@@ -141,6 +148,7 @@ export class ICEFormItem extends ICEWidget {
     this.errorNode = new ICELabel({
       left: 0,
       top: 0,
+      width: Math.max(0, controlWidth),
       height: errorHeight,
       verticalAlign: 'middle',
       text: '',

@@ -285,7 +285,11 @@ export class ICEStatistic extends ICEWidget {
   }
 
   private __syncCountdownText(): void {
-    this.valueNode.setText(`${this.prefix}${formatCountdown(this.remaining)}${this.suffix}`);
+    const text = `${this.prefix}${formatCountdown(this.remaining)}${this.suffix}`;
+    // 倒计时按帧推进 remaining（毫秒），但显示只到秒：文案没变就别写回去（否则每帧标脏、
+    // 引擎每帧重绘 —— gallery 页 60fps 全量重绘就是这么来的）。
+    if (this.valueNode.getText() === text) return;
+    this.valueNode.setText(text);
   }
 
   private __syncValueText(): void {
